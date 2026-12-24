@@ -3743,6 +3743,8 @@ open class MainActivityRuntime : ComponentActivity() {
                 } finally { sonyKeyInFlight = null }
             }
         }
+        // The phone's shoulder triggers, first of all: they are neither a pad nor a keyboard.
+        if (com.armsx2.input.GtTriggers.onKey(event, playing = !controllerDrivesFrontend())) return true
         // Before anything can consume it: whether the pad is driving the menus decides whether
         // selection highlights show at all.
         com.armsx2.ui.common.PadInput.onKey(event)

@@ -266,6 +266,7 @@ fun PadTab(@Suppress("UNUSED_PARAMETER") state: MutableState<Settings>) {
         // modes refresh without re-opening the tab.
         @Suppress("UNUSED_EXPRESSION")
         ControllerMappings.stickBindTick.value
+        GtTriggerSection()
         // Macros section — extracted so the in-game Controls tab can reuse it. Here in the
         // full Pad tab we pass the physical-trigger capture host, so the "Bind" column is live.
         MacrosSection(

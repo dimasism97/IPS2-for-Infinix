@@ -1640,9 +1640,14 @@ enum class TouchButtonId(val label: String, val keycode: Int, val kind: Kind) {
     GUN_C("Gun C", 0, Kind.GUN),
     GUN_START("Gun Start", 0, Kind.GUN),
     GUN_SELECT("Gun Sel", 0, Kind.GUN),
-    GUN_CAL("Gun Cal", 0, Kind.GUN);
+    GUN_CAL("Gun Cal", 0, Kind.GUN),
 
-    enum class Kind { FACE, SHOULDER, MENU, DPAD, STICK, PAUSE, PRESSURE, FASTFORWARD, MACRO, STATEACTION, ANALOGEXTRA, GUN }
+    // Where the phone's game panel is told to touch when a shoulder trigger is pressed (GtTriggers).
+    // On screen only while GT Trigger is on, and then whatever the on-screen controls setting says.
+    GT_LEFT("GT L", 0, Kind.GTTRIGGER),
+    GT_RIGHT("GT R", 0, Kind.GTTRIGGER);
+
+    enum class Kind { FACE, SHOULDER, MENU, DPAD, STICK, PAUSE, PRESSURE, FASTFORWARD, MACRO, STATEACTION, ANALOGEXTRA, GUN, GTTRIGGER }
 }
 
 /** Position + size for a single widget. xFrac / yFrac are anchor-point
@@ -1776,6 +1781,8 @@ data class TouchLayout(val buttons: List<TouchButtonCfg>) {
                 TouchButtonCfg(TouchButtonId.GUN_START,  0.36f, 0.485f, 46f),
                 TouchButtonCfg(TouchButtonId.GUN_SELECT, 0.50f, 0.485f, 46f),
                 TouchButtonCfg(TouchButtonId.GUN_CAL,    0.64f, 0.485f, 46f),
+                TouchButtonCfg(TouchButtonId.GT_LEFT,    0.12f, 0.29f, 52f),
+                TouchButtonCfg(TouchButtonId.GT_RIGHT,   0.88f, 0.29f, 52f),
             ).let { placed ->
                 // Splice in anything the landscape default has that this list does not (pause,
                 // pressure, save/load-state buttons...) so a new widget never goes missing in
@@ -1844,6 +1851,9 @@ data class TouchLayout(val buttons: List<TouchButtonCfg>) {
                 TouchButtonCfg(TouchButtonId.GUN_START,  0.54f, 0.08f, 46f),
                 TouchButtonCfg(TouchButtonId.GUN_SELECT, 0.62f, 0.08f, 46f),
                 TouchButtonCfg(TouchButtonId.GUN_CAL,    0.70f, 0.08f, 46f),
+                // GT Trigger areas: inside the shoulder columns, clear of the pause button.
+                TouchButtonCfg(TouchButtonId.GT_LEFT,    0.22f, 0.25f, 52f),
+                TouchButtonCfg(TouchButtonId.GT_RIGHT,   0.78f, 0.25f, 52f),
                 // Analog sticks — bottom inside, between DPad/face cluster
                 // and the center, so thumb travel is short.
                 TouchButtonCfg(TouchButtonId.L_STICK,  0.28f, 0.80f, 130f),

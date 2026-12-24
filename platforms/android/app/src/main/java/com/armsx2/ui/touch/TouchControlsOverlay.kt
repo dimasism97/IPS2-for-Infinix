@@ -80,6 +80,7 @@ import com.armsx2.EmuState
 import com.armsx2.R
 import com.armsx2.i18n.str
 import com.armsx2.input.ControllerMappings
+import com.armsx2.input.GtTriggers
 import com.armsx2.input.Lightgun
 import com.armsx2.runtime.MainActivityRuntime
 import com.armsx2.ui.Colors
@@ -225,7 +226,14 @@ fun TouchControlsOverlay() {
         LaunchedEffect(widthPx, heightPx, density.density) {
             OverlayDims.last = OverlayDims.Dims(widthPx, heightPx, density.density)
         }
-        val layout = TouchControls.activeLayout.value
+        GtTriggers.ensureLoaded()
+        val savedLayout = TouchControls.activeLayout.value
+        val replaced = if (edit) emptySet() else GtTriggers.replacedButtons()
+        // Remembered: the touch layers start over when the layout is a new object.
+        val layout = remember(savedLayout, replaced) {
+            if (replaced.isEmpty()) savedLayout
+            else TouchLayout(savedLayout.buttons.map { if (it.id in replaced) it.copy(enabled = false) else it })
+        }
         val tight = tightShoulderFactors()
         // Buttons the single UnifiedTouchLayer currently holds down (face + shoulder +
         // menu digital buttons). The covered widgets read this to paint their pressed
@@ -259,6 +267,20 @@ fun TouchControlsOverlay() {
                 ) {
                     PauseWidget(cfg, edit = false)
                 }
+            }
+        }
+
+        // The GT Trigger areas, here for the same reason as the pause button: they must answer with
+        // the on-screen buttons hidden, and win the touch over every layer below.
+        if (!edit && running && GtTriggers.enabled) {
+            layout.buttons.filter { it.enabled && it.id.kind == TouchButtonId.Kind.GTTRIGGER }.forEach { cfg ->
+                val size = cfg.sizeDp.dp
+                Box(
+                    Modifier
+                        .offset(x = w * cfg.xFrac - size / 2, y = h * cfg.yFrac - size / 2)
+                        .size(size)
+                        .zIndex(1f),
+                ) { GtTriggerWidget(cfg, edit = false) }
             }
         }
 
@@ -430,6 +452,7 @@ fun TouchControlsOverlay() {
             // hidden away; skip it here or it would render twice. Edit mode still gets it from
             // the loop, so it stays draggable/resizable like every other widget.
             if (cfg.id == TouchButtonId.PAUSE && !edit) continue
+            if (cfg.id.kind == TouchButtonId.Kind.GTTRIGGER && !edit) continue
             val size = cfg.sizeDp.dp
             // Grid snap (editor only): render the centre anchor on the nearest cross so it visibly
             // clicks into place while dragging. The underlying cfg.xFrac keeps the raw free-drag
@@ -465,6 +488,7 @@ fun TouchControlsOverlay() {
                     TouchButtonId.Kind.STATEACTION -> StateActionWidget(cfg, edit)
                     TouchButtonId.Kind.ANALOGEXTRA -> AnalogExtraWidget(cfg, edit)
                     TouchButtonId.Kind.GUN -> GunButtonWidget(cfg, edit)
+                    TouchButtonId.Kind.GTTRIGGER -> GtTriggerWidget(cfg, edit)
 	                    else -> ButtonWidget(
 	                        cfg = cfg,
 	                        edit = edit,
@@ -807,7 +831,8 @@ internal fun drawableFor(id: TouchButtonId, pressed: Boolean): Int = when (id) {
     TouchButtonId.SAVE_STATE, TouchButtonId.LOAD_STATE, TouchButtonId.SCREENSHOT,
     TouchButtonId.ANALOG_EXTRA,
     TouchButtonId.GUN_A, TouchButtonId.GUN_B, TouchButtonId.GUN_C,
-    TouchButtonId.GUN_START, TouchButtonId.GUN_SELECT, TouchButtonId.GUN_CAL -> R.drawable.pad_cross
+    TouchButtonId.GUN_START, TouchButtonId.GUN_SELECT, TouchButtonId.GUN_CAL,
+    TouchButtonId.GT_LEFT, TouchButtonId.GT_RIGHT -> R.drawable.pad_cross
 }
 
 /** Pressure-sensitivity modifier button. Emits no PS2 keycode; while held it
@@ -1597,6 +1622,69 @@ private fun GunButtonWidget(cfg: TouchButtonCfg, edit: Boolean) {
             label,
             color = if (armed) Color.Black.copy(alpha = 0.85f) else Color.White.copy(alpha = legibleAlpha(opacity, 0.35f)),
             fontSize = if (label.length > 3) 11.sp else 15.sp,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+/**
+ * Where the phone's game panel should touch for one GT Trigger. Lights up while touched, so placing
+ * the panel's marker can be checked at a glance. Not a use of the on-screen controls: it neither
+ * brings hidden buttons back nor keeps them from hiding.
+ */
+@Composable
+private fun GtTriggerWidget(cfg: TouchButtonCfg, edit: Boolean) {
+    val side = if (cfg.id == TouchButtonId.GT_LEFT) GtTriggers.Side.LEFT else GtTriggers.Side.RIGHT
+    if (edit) {
+        Box(Modifier.fillMaxSize().editGestures(cfg), contentAlignment = Alignment.Center) {
+            EditAdornment(cfg.id)
+            Text(cfg.id.label, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        return
+    }
+    var lit by remember { mutableStateOf(false) }
+    val shown = GtTriggers.showMarkers.value
+    Box(
+        Modifier
+            .fillMaxSize()
+            .then(
+                if (!shown) Modifier
+                else Modifier
+                    .background(Color.White.copy(alpha = if (lit) 0.45f else 0.08f), CircleShape)
+                    .border(1.dp, Color.White.copy(alpha = if (lit) 0.95f else 0.45f), CircleShape),
+            )
+            .pointerInput(cfg.id) {
+                val fingers = HashSet<androidx.compose.ui.input.pointer.PointerId>()
+                fun up() {
+                    if (!lit) return
+                    lit = false
+                    GtTriggers.release(side, "touch")
+                }
+                try {
+                    awaitPointerEventScope {
+                        while (true) {
+                            for (c in awaitPointerEvent().changes) {
+                                if (c.changedToDown()) fingers.add(c.id) else if (!c.pressed) fingers.remove(c.id)
+                                c.consume()
+                            }
+                            if (fingers.isEmpty()) up()
+                            else if (!lit) {
+                                lit = true
+                                GtTriggers.press(side, "touch")
+                            }
+                        }
+                    }
+                } finally {
+                    // Gone mid-press (a menu opened): the button must not stay down in the game.
+                    up()
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (shown) Text(
+            cfg.id.label,
+            color = Color.White.copy(alpha = if (lit) 1f else 0.55f),
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
         )
     }
@@ -2432,6 +2520,7 @@ private fun isUnifiedKind(kind: TouchButtonId.Kind): Boolean =
  */
 private fun extraShown(cfg: TouchButtonCfg, gunAttached: Boolean): Boolean = when {
     cfg.id.kind == TouchButtonId.Kind.GUN -> gunAttached
+    cfg.id.kind == TouchButtonId.Kind.GTTRIGGER -> GtTriggers.enabled
     cfg.id == TouchButtonId.ANALOG_EXTRA -> TouchControls.analogExtraEnabled.value
     else -> true
 }

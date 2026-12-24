@@ -204,7 +204,7 @@ object PadRouter {
         if (syntheticPads.isNotEmpty() || directUsbSlots != 0) return true
         for (id in runCatching { InputDevice.getDeviceIds() }.getOrDefault(IntArray(0))) {
             val dev = InputDevice.getDevice(id) ?: continue
-            if (dev.isVirtual) continue
+            if (dev.isVirtual || GtTriggers.ownsDevice(dev.descriptor)) continue
             val src = dev.sources
             if ((src and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
                 (src and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
