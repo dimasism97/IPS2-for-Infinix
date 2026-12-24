@@ -50,7 +50,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -95,6 +94,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.armsx2.ui.theme.drawFader
+import com.armsx2.ui.theme.skeuoKey
 import com.armsx2.i18n.str
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -701,6 +702,9 @@ internal fun Modifier.controllerFocusable(
                 }
             else Modifier,
         )
+        // Nearly every control in the app comes through here with its own shape, which makes this
+        // the one place the PS2 theme needs to turn them all into moulded keys.
+        .then(if (ring) Modifier.skeuoKey(shape) else Modifier)
         .onFocusChanged { focused = it.isFocused }
         .onPreviewKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -927,6 +931,7 @@ fun ToggleRow(
             .fillMaxWidth()
             .padding(vertical = 5.dp)
             .controllerFocusable(
+                shape = RoundedCornerShape(22.dp),
                 info = description?.let { label to it },
                 controllerId = "toggle:$focusId",
                 // Only A flips it, so Left/Right can move focus past the switch without toggling it.
@@ -961,7 +966,7 @@ fun ToggleRow(
                 }
             }
             Spacer(Modifier.width(12.dp))
-            Switch(checked = value, onCheckedChange = emit)
+            com.armsx2.ui.theme.ArmsSwitch(checked = value, onCheckedChange = emit)
         }
     }
 }
@@ -1030,6 +1035,7 @@ fun IntSliderRow(
             .fillMaxWidth()
             .padding(vertical = 5.dp)
             .controllerFocusable(
+                shape = RoundedCornerShape(22.dp),
                 info = description?.let { label to it },
                 controllerId = sliderId,
                 onConfirm = onResetSfx,
@@ -1284,6 +1290,7 @@ internal fun DiscreteSlider(
     val inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val inactiveTickColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
     val thumbHighlight = MaterialTheme.colorScheme.onPrimary
+    val moulded = com.armsx2.ui.theme.Skeuo.on
 
     Box(
         modifier = modifier
@@ -1402,6 +1409,10 @@ internal fun DiscreteSlider(
             val trackThickness = 4.dp.toPx()
             val trackY = centerY - trackThickness / 2f
 
+            if (moulded) {
+                drawFader(edgePx, usable, frac, activeColor, inactiveTickColor, steps)
+                return@Canvas
+            }
             // Inactive track (full width between edge insets).
             drawRoundRect(
                 color = inactiveTrackColor,
@@ -1487,6 +1498,7 @@ fun SegmentedRow(
             .background(tint.container)
             .border(1.dp, tint.border, RoundedCornerShape(22.dp))
             .controllerFocusable(
+                shape = RoundedCornerShape(22.dp),
                 info = description?.let { label to it },
                 controllerId = "segmented:$label",
                 onConfirm = {
@@ -1584,6 +1596,7 @@ fun SegmentedGridRow(
             .background(tint.container)
             .border(1.dp, tint.border, RoundedCornerShape(22.dp))
             .controllerFocusable(
+                shape = RoundedCornerShape(22.dp),
                 info = description?.let { label to it },
                 controllerId = "segmented-grid:$label",
                 onConfirm = {

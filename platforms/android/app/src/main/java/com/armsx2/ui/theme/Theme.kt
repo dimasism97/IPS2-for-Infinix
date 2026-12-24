@@ -30,7 +30,14 @@ import androidx.core.content.edit
  * NAME, so an existing user's saved "Dark" no longer matches any entry and falls through to the
  * [Blue] default in [ThemePreferences.load]: same colours, no migration step, nothing to reset.
  */
-enum class ThemeMode { System, MaterialYou, Rgb, Custom, Light, Blue, Purple, Pink, Red, Orange, Green, Teal, Cyan, Black, Oled;
+enum class ThemeMode { System, MaterialYou, Rgb, Custom, Light, Blue, Purple, Pink, Red, Orange, Green, Teal, Cyan, Black, Oled,
+    /** The console itself: ribbed black plastic, moulded keys and a blue LED (see [Skeuo]). */
+    Ps2;
+
+    companion object {
+        /** What a fresh install looks like: this build's own theme, or the phone's under ARMSX2's name. */
+        val Default: ThemeMode get() = if (com.armsx2.i18n.Brand.isUpstream) System else Ps2
+    }
 
     /** Wallpaper-derived dynamic colour. Needs Android 12; the picker hides it below that. */
     val requiresDynamicColor: Boolean get() = this == MaterialYou
@@ -57,13 +64,14 @@ object ThemeBridge {
 object ThemePreferences {
     private const val PreferenceKey = "ui.theme.mode"
 
-    val mode = mutableStateOf(ThemeMode.System)
+    val mode = mutableStateOf(ThemeMode.Default)
 
     fun load() {
+        ConsoleLook.introduce()
         // Name-matched rather than hand-enumerated, so adding a colour needs no change here.
         // Anything unrecognised — including the legacy "Dark" — resolves to Blue, which is
         // exactly what "Dark" used to render as.
-        val stored = MainActivityRuntime.prefs.getString(PreferenceKey, ThemeMode.System.name)
+        val stored = MainActivityRuntime.prefs.getString(PreferenceKey, ThemeMode.Default.name)
         mode.value = ThemeMode.entries.firstOrNull { it.name == stored } ?: ThemeMode.Blue
         loadCustomColor()
         loadOledBase()
@@ -100,6 +108,24 @@ object ThemePreferences {
         MainActivityRuntime.prefs.edit { putInt(CustomColorKey, argb) }
     }
 
+}
+
+/**
+ * The PS2 look arriving on a phone that already had this app: the theme and library layout chosen
+ * before it existed are let go once, so the update shows it. Anything chosen afterwards stays.
+ */
+object ConsoleLook {
+    private const val IntroducedKey = "ui.consoleLook.introduced"
+    const val LayoutKey = "library.layout.mode"
+
+    fun introduce(prefs: android.content.SharedPreferences = MainActivityRuntime.prefs, upstream: Boolean = com.armsx2.i18n.Brand.isUpstream) {
+        if (upstream || prefs.getBoolean(IntroducedKey, false)) return
+        prefs.edit {
+            remove("ui.theme.mode")
+            remove(LayoutKey)
+            putBoolean(IntroducedKey, true)
+        }
+    }
 }
 
 /** Whether the animated intro video plays on cold boot. Read by
@@ -475,6 +501,13 @@ private val CyanScheme = tintedDark(
     outline = Color(0xFF26454F),
 )
 
+/** The console: near-black plastic with the LED's blue. */
+private val Ps2Scheme = tintedDark(
+    accent = Color(0xFF6EA8FF), accentContainer = Color(0xFF17479F), onAccentContainer = Color(0xFFE3EDFF),
+    background = Skeuo.Body, surface = Color(0xFF191B20), surfaceRaised = Color(0xFF272A31),
+    outline = Color(0xFF454954),
+)
+
 /** Default accent for [ThemeMode.Custom] — the Cyan accent, so it starts somewhere sane. */
 private const val DefaultCustomColor: Int = 0xFF6FE3F5.toInt()
 
@@ -548,6 +581,7 @@ fun Armsx2Theme(content: @Composable () -> Unit) {
         ThemeMode.Green -> GreenScheme
         ThemeMode.Teal -> TealScheme
         ThemeMode.Cyan -> CyanScheme
+        ThemeMode.Ps2 -> Ps2Scheme
         ThemeMode.Custom -> customScheme(ThemePreferences.customColor.value)
         ThemeMode.Rgb -> {
             val cycle = rememberInfiniteTransition(label = "rgb")
@@ -597,7 +631,14 @@ fun Armsx2Theme(content: @Composable () -> Unit) {
         colorScheme = resolved,
         typography = ArmsTypography,
     ) {
-        Armsx2LayoutDirection(content)
+        // A moulded key is drawn to the edge of its control. Material pads small controls out to
+        // 48 dp, which put a second, larger edge around them. Touch is not affected: Compose takes a
+        // tap up to 48 dp around a smaller control anyway.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalMinimumInteractiveComponentSize provides
+                if (Skeuo.on) androidx.compose.ui.unit.Dp.Unspecified
+                else androidx.compose.material3.LocalMinimumInteractiveComponentSize.current,
+        ) { Armsx2LayoutDirection(content) }
     }
 }
 

@@ -31,7 +31,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -813,6 +812,6 @@ private fun LocalCheatRow(cheat: PatchRepo.LocalCheat, onToggle: () -> Unit) {
             }
         }
         Spacer(Modifier.width(8.dp))
-        Switch(checked = cheat.enabled, onCheckedChange = { onToggle() })
+        com.armsx2.ui.theme.ArmsSwitch(checked = cheat.enabled, onCheckedChange = { onToggle() })
     }
 }

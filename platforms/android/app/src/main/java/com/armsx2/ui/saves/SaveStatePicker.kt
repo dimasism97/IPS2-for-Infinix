@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -431,7 +430,7 @@ private fun ToggleRow(controllerId: String, label: String, checked: Boolean, onC
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Switch(checked = checked, onCheckedChange = onChange)
+        com.armsx2.ui.theme.ArmsSwitch(checked = checked, onCheckedChange = onChange)
     }
 }
 

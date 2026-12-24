@@ -74,6 +74,9 @@ import androidx.compose.ui.unit.sp
 import com.armsx2.R
 import com.armsx2.ui.theme.ArmsBlue
 import com.armsx2.ui.theme.ArmsCyan
+import com.armsx2.ui.theme.skeuoEdge
+import com.armsx2.ui.theme.skeuoKey
+import com.armsx2.ui.theme.skeuoPanel
 import com.armsx2.ui.settings.controllerFocusable
 
 @Composable
@@ -186,7 +189,10 @@ fun ArmsTopBar(
         shadowElevation = 5.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (customBar == null) Modifier.skeuoPanel() else Modifier)
+                .padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leading?.invoke()
@@ -225,7 +231,7 @@ fun GlassPanel(
     val panelShape = RoundedCornerShape(28.dp)
     val panelColor = MaterialTheme.colorScheme.surface
     Surface(
-        modifier = modifier.clip(panelShape),
+        modifier = modifier.clip(panelShape).skeuoEdge(panelShape),
         shape = panelShape,
         color = panelColor,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.64f)),
@@ -288,6 +294,8 @@ fun RoundAction(
                 if (controllerId != null)
                     Modifier.controllerFocusable(controllerId, buttonShape as? RoundedCornerShape
                         ?: RoundedCornerShape(50), onConfirm = onClick)
+                // That one brings the PS2 theme's bevel; without it a framed key gets its own.
+                else if (framed || selected) Modifier.skeuoKey(buttonShape)
                 else Modifier,
             )
             .focusable(interactionSource = interaction),
@@ -396,7 +404,7 @@ fun SearchField(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(56.dp),
+        modifier = modifier.height(56.dp).skeuoKey(RoundedCornerShape(18.dp)),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
@@ -442,7 +450,7 @@ fun EmptyState(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.skeuoEdge(RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),

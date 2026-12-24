@@ -278,95 +278,166 @@ fun HomeScreen(
     }
 
     CompositionLocalProvider(LocalCustomCoverMap provides customCoverMap) {
-    ArmsBackdrop(
-        // Full-bleed wallpaper: the library image + readability scrim, drawn edge-to-edge
-        // (behind the gesture bar) so it never leaves an exposed strip at the bottom —
-        // that strip was the "blue bar" in landscape.
-        backgroundLayer = {
-            // The screensaver's scrim is opaque from its first frame, so the backdrop stops while it
-            // is up: the wave, Flurry or a GIF would otherwise redraw behind it every frame.
-            if (!LibraryScreensaver.showing.value) {
-                val libraryBg = LibraryBackground.uri.value
-                if (libraryBg == null) {
-                    // Default: the live PS3-XMB wave (XmbGlView, a GLES3 port of linkev's
-                    // grid-displacement mesh, matching iOS). When GL can't init (older Mali without
-                    // float-texture filtering, or any EGL failure), fall back to LibraryWaveBackground,
-                    // a procedural PPSSPP-style animated background on the hardware 2D Canvas (no
-                    // GLES3) that reads the same colour prefs as the GL wave. The bundled still is the
-                    // placeholder shown during GL startup and sits hidden behind the wave once it is up.
-                    // Custom backgrounds below override all of this.
-                    if (LibraryBackground.solid.value) {
-                        // One plain colour, nothing moving (issue #1094).
-                        LibrarySolidBackground(Modifier.fillMaxSize())
-                    } else if (LibraryBackground.flurry.value) {
-                        // Flurry falls back to the 2D backdrop when GL cannot come up, as XmbGlView does.
-                        var flurryGl by remember { mutableStateOf<Boolean?>(null) }
-                        if (flurryGl == false) {
-                            LibraryWaveBackground(Modifier.fillMaxSize())
-                        } else {
-                            AndroidView(
-                                factory = {
-                                    // currentSpec() resolves which saver, and a "random" preset to a
-                                    // concrete one. Read once here at view creation, so random means
-                                    // once per library open, not once per frame.
-                                    SaverGlView(it, LibraryBackground.currentSpec()).apply {
-                                        onGlStatus = { ok -> flurryGl = ok }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxSize(),
-                                // Stops the render thread. Without it the EGL thread outlives the
-                                // composition and keeps drawing to a dead surface.
-                                onRelease = { it.stop() },
-                            )
-                        }
-                    } else if (LibraryBackground.animated2D.value) {
-                        // The user chose the lightweight 2D animated wave everywhere: the same
-                        // backdrop GL-fail devices get, skipping the GLES3 XmbGlView.
+    // Full-bleed wallpaper: the library image + readability scrim, drawn edge-to-edge
+    // (behind the gesture bar) so it never leaves an exposed strip at the bottom —
+    // that strip was the "blue bar" in landscape.
+    val wallpaper: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {
+        // The screensaver's scrim is opaque from its first frame, so the backdrop stops while it
+        // is up: the wave, Flurry or a GIF would otherwise redraw behind it every frame.
+        if (!LibraryScreensaver.showing.value) {
+            val libraryBg = LibraryBackground.uri.value
+            if (libraryBg == null) {
+                // Default: the live PS3-XMB wave (XmbGlView, a GLES3 port of linkev's
+                // grid-displacement mesh, matching iOS). When GL can't init (older Mali without
+                // float-texture filtering, or any EGL failure), fall back to LibraryWaveBackground,
+                // a procedural PPSSPP-style animated background on the hardware 2D Canvas (no
+                // GLES3) that reads the same colour prefs as the GL wave. The bundled still is the
+                // placeholder shown during GL startup and sits hidden behind the wave once it is up.
+                // Custom backgrounds below override all of this.
+                if (LibraryBackground.solid.value) {
+                    // One plain colour, nothing moving (issue #1094).
+                    LibrarySolidBackground(Modifier.fillMaxSize())
+                } else if (LibraryBackground.flurry.value) {
+                    // Flurry falls back to the 2D backdrop when GL cannot come up, as XmbGlView does.
+                    var flurryGl by remember { mutableStateOf<Boolean?>(null) }
+                    if (flurryGl == false) {
                         LibraryWaveBackground(Modifier.fillMaxSize())
                     } else {
-                        var xmbGlState by remember { mutableStateOf<Boolean?>(null) } // null=starting, true=up, false=failed
-                        if (xmbGlState == false) {
-                            LibraryWaveBackground(Modifier.fillMaxSize())
-                        } else {
-                            Image(
-                                painter = painterResource(R.drawable.library_bg_xmb),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop,
-                            )
-                        }
                         AndroidView(
-                            factory = { XmbGlView(it).apply { onGlStatus = { ok -> xmbGlState = ok } } },
+                            factory = {
+                                // currentSpec() resolves which saver, and a "random" preset to a
+                                // concrete one. Read once here at view creation, so random means
+                                // once per library open, not once per frame.
+                                SaverGlView(it, LibraryBackground.currentSpec()).apply {
+                                    onGlStatus = { ok -> flurryGl = ok }
+                                }
+                            },
                             modifier = Modifier.fillMaxSize(),
+                            // Stops the render thread. Without it the EGL thread outlives the
+                            // composition and keeps drawing to a dead surface.
+                            onRelease = { it.stop() },
                         )
                     }
+                } else if (LibraryBackground.animated2D.value) {
+                    // The user chose the lightweight 2D animated wave everywhere: the same
+                    // backdrop GL-fail devices get, skipping the GLES3 XmbGlView.
+                    LibraryWaveBackground(Modifier.fillMaxSize())
                 } else {
-                    // User-picked still image / GIF (Coil handles both).
-                    AsyncImage(
-                        model = ImageRequest.Builder(context).data(libraryBg).crossfade(true).build(),
-                        contentDescription = null,
+                    var xmbGlState by remember { mutableStateOf<Boolean?>(null) } // null=starting, true=up, false=failed
+                    if (xmbGlState == false) {
+                        LibraryWaveBackground(Modifier.fillMaxSize())
+                    } else {
+                        Image(
+                            painter = painterResource(R.drawable.library_bg_xmb),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
+                    AndroidView(
+                        factory = { XmbGlView(it).apply { onGlStatus = { ok -> xmbGlState = ok } } },
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop,
                     )
                 }
-                // Scrim so covers and text stay readable over the backdrop. A user-picked image can
-                // be any brightness, so it gets the full dark scrim; the XMB is dark where the content
-                // sits, so it gets only a light one.
-                val scrimTop = if (libraryBg == null) 0.06f else 0.55f
-                val scrimBottom = if (libraryBg == null) 0.20f else 0.80f
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.background.copy(alpha = scrimTop),
-                                MaterialTheme.colorScheme.background.copy(alpha = scrimBottom),
-                            ),
-                        ),
-                    ),
+            } else {
+                // User-picked still image / GIF (Coil handles both).
+                AsyncImage(
+                    model = ImageRequest.Builder(context).data(libraryBg).crossfade(true).build(),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
                 )
             }
-        },
-    ) {
+            // Scrim so covers and text stay readable over the backdrop. A user-picked image can
+            // be any brightness, so it gets the full dark scrim; the XMB is dark where the content
+            // sits, so it gets only a light one.
+            val scrimTop = if (libraryBg == null) 0.06f else 0.55f
+            val scrimBottom = if (libraryBg == null) 0.20f else 0.80f
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.background.copy(alpha = scrimTop),
+                            MaterialTheme.colorScheme.background.copy(alpha = scrimBottom),
+                        ),
+                    ),
+                ),
+            )
+        }
+    }
+    // The ⋮ menu and the button it belongs to, wherever the layout puts that button.
+    val overflowHost: @Composable (@Composable () -> Unit) -> Unit = { button ->
+        var overflowAnchor by remember {
+            mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
+        }
+        Box(
+            Modifier.onGloballyPositioned {
+                // Bottom-left of the button: the panel hangs below it, the way
+                // the dropdown it replaces did.
+                val p = it.positionInRoot()
+                overflowAnchor = androidx.compose.ui.geometry.Offset(
+                    p.x, p.y + it.size.height,
+                )
+            },
+        ) {
+            button()
+            LibraryOverflowMenu(
+                expanded = overflowMenu,
+                selectedSort = state.sort,
+                use3dCovers = CoverArtStyle.use3d.value,
+                showGridNames = GridLabels.show.value,
+                customNames = com.armsx2.CustomNames.enabled.value,
+                englishTitles = EnglishTitles.enabled.value,
+                showHidden = com.armsx2.HiddenGames.showHidden.value,
+                arcadeOnly = com.armsx2.ArcadeOnly.enabled.value,
+                hasCustomBackground = LibraryBackground.uri.value != null,
+                onDismiss = { overflowMenu = false },
+                onOpenNavigation = onOpenMenu,
+                onSort = viewModel::setSort,
+                onToggleCoverStyle = { CoverArtStyle.set(!CoverArtStyle.use3d.value) },
+                onToggleGridNames = { GridLabels.set(!GridLabels.show.value) },
+                onToggleCustomNames = { com.armsx2.CustomNames.set(!com.armsx2.CustomNames.enabled.value) },
+                onToggleEnglishTitles = { EnglishTitles.set(!EnglishTitles.enabled.value) },
+                onToggleShowHidden = { viewModel.setShowHidden(!com.armsx2.HiddenGames.showHidden.value) },
+                onToggleArcadeOnly = { viewModel.setArcadeOnly(!com.armsx2.ArcadeOnly.enabled.value) },
+                onChooseBackground = { backgroundPicker.launch(arrayOf("image/*")) },
+                onClearBackground = LibraryBackground::clear,
+                onExitApp = { showExitConfirm = true },
+                anchor = overflowAnchor,
+            )
+            if (showExitConfirm) {
+                com.armsx2.ui.common.ConfirmOverlay(
+                    title = str("games.exit.title"),
+                    message = str("games.exit.message"),
+                    confirmLabel = str("games.toolbar.exit"),
+                    idPrefix = "library-exit",
+                    onConfirm = {
+                        showExitConfirm = false
+                        MainActivityRuntime.exitApp()
+                    },
+                    onDismiss = { showExitConfirm = false },
+                )
+            }
+        }
+    }
+    if (state.layout == LibraryLayout.Console) {
+        ConsoleLibrary(
+            state = state,
+            viewModel = viewModel,
+            showRecents = showRecents,
+            hasFolders = directories.isNotEmpty(),
+            nativeReady = nativeReady,
+            onOpenMenu = onOpenMenu,
+            onExit = { showExitConfirm = true },
+            onDetails = { menuGame = it },
+            onManageCategory = { manageCategory = it },
+            onSearch = { LibraryKeyboard.open(viewModel.state.value.query, viewModel::setQuery, searchPlaceholder) },
+            onMore = { overflowMenu = true },
+            moreHost = overflowHost,
+            wallpaper = wallpaper,
+            modifier = modifier,
+        )
+    } else ArmsBackdrop(backgroundLayer = wallpaper) {
         BoxWithConstraints(modifier.fillMaxSize()) {
             val compact = maxWidth < 600.dp
             // Adaptive cells alone give a tablet MORE columns rather than BIGGER art, so scale the
@@ -391,7 +462,7 @@ fun HomeScreen(
                     (maxWidth.value / ((if (compact) 112f else 128f) * coverScale)).toInt().coerceAtLeast(1)
                 LibraryLayout.Shelf ->
                     (maxWidth.value / (((if (compact) 84f else 100f) * coverScale) + 20f)).toInt().coerceIn(3, 8)
-                LibraryLayout.List -> 1
+                LibraryLayout.List, LibraryLayout.Console -> 1
             }
             LaunchedEffect(estimatedColumns) { HomeInputController.setColumnCount(estimatedColumns) }
 
@@ -544,25 +615,14 @@ fun HomeScreen(
                                 LibraryLayout.Grid -> "☷"
                                 LibraryLayout.List -> "▦"
                                 LibraryLayout.Shelf -> "▤"
+                                LibraryLayout.Console -> "▭"
                             },
                             str("games.toolbar.rows"),
                             viewModel::toggleLayout,
                             selected = tb && tbi == 2,
                             framed = false,
                         )
-                        var overflowAnchor by remember {
-                            mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
-                        }
-                        Box(
-                            Modifier.onGloballyPositioned {
-                                // Bottom-left of the button: the panel hangs below it, the way
-                                // the dropdown it replaces did.
-                                val p = it.positionInRoot()
-                                overflowAnchor = androidx.compose.ui.geometry.Offset(
-                                    p.x, p.y + it.size.height,
-                                )
-                            },
-                        ) {
+                        overflowHost {
                             RoundAction(
                                 "⋮",
                                 str("games.toolbar.more"),
@@ -570,43 +630,6 @@ fun HomeScreen(
                                 selected = overflowMenu || tb && tbi == 3,
                                 framed = false,
                             )
-                            LibraryOverflowMenu(
-                                expanded = overflowMenu,
-                                selectedSort = state.sort,
-                                use3dCovers = CoverArtStyle.use3d.value,
-                                showGridNames = GridLabels.show.value,
-                                customNames = com.armsx2.CustomNames.enabled.value,
-                                englishTitles = EnglishTitles.enabled.value,
-                                showHidden = com.armsx2.HiddenGames.showHidden.value,
-                                arcadeOnly = com.armsx2.ArcadeOnly.enabled.value,
-                                hasCustomBackground = LibraryBackground.uri.value != null,
-                                onDismiss = { overflowMenu = false },
-                                onOpenNavigation = onOpenMenu,
-                                onSort = viewModel::setSort,
-                                onToggleCoverStyle = { CoverArtStyle.set(!CoverArtStyle.use3d.value) },
-                                onToggleGridNames = { GridLabels.set(!GridLabels.show.value) },
-                                onToggleCustomNames = { com.armsx2.CustomNames.set(!com.armsx2.CustomNames.enabled.value) },
-                                onToggleEnglishTitles = { EnglishTitles.set(!EnglishTitles.enabled.value) },
-                                onToggleShowHidden = { viewModel.setShowHidden(!com.armsx2.HiddenGames.showHidden.value) },
-                                onToggleArcadeOnly = { viewModel.setArcadeOnly(!com.armsx2.ArcadeOnly.enabled.value) },
-                                onChooseBackground = { backgroundPicker.launch(arrayOf("image/*")) },
-                                onClearBackground = LibraryBackground::clear,
-                                onExitApp = { showExitConfirm = true },
-                                anchor = overflowAnchor,
-                            )
-                            if (showExitConfirm) {
-                                com.armsx2.ui.common.ConfirmOverlay(
-                                    title = str("games.exit.title"),
-                                    message = str("games.exit.message"),
-                                    confirmLabel = str("games.toolbar.exit"),
-                                    idPrefix = "library-exit",
-                                    onConfirm = {
-                                        showExitConfirm = false
-                                        MainActivityRuntime.exitApp()
-                                    },
-                                    onDismiss = { showExitConfirm = false },
-                                )
-                            }
                         }
                     },
                     horizontalPadding = 0.dp,
@@ -2198,7 +2221,7 @@ private fun RecentGameCard(game: GameInfo, selected: Boolean = false, onClick: (
 }
 
 @Composable
-private fun GameMetadata(game: GameInfo) {
+internal fun GameMetadata(game: GameInfo) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         StatusChip(game.extension.ifBlank { game.platform.key.uppercase() })
         game.regionFlag?.let { Text(it, fontSize = 13.sp) }
@@ -2271,7 +2294,7 @@ private fun Modifier.coverFrame(selected: Boolean, selectedWidth: Dp, selectedCo
 /** This game's tile shows a Memory Card Cover (the feature is on, it has a save icon, and no cover
  *  set by hand outranks it). */
 @Composable
-private fun showsMemcardCover(game: GameInfo): Boolean {
+internal fun showsMemcardCover(game: GameInfo): Boolean {
     if (!com.armsx2.memcard.MemcardCovers.enabled.value) return false
     val generation = com.armsx2.memcard.MemcardCovers.generation.intValue
     val customMap = LocalCustomCoverMap.current
@@ -2283,7 +2306,7 @@ private fun showsMemcardCover(game: GameInfo): Boolean {
 }
 
 @Composable
-private fun GameCover(
+internal fun GameCover(
     game: GameInfo,
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 12.dp,
@@ -2479,6 +2502,9 @@ object HomeInputController {
         }
     }
 
+    /** The console home, while it is the layout shown: it has rows of its own to move through. */
+    internal var console: ConsoleInput? = null
+
     fun setColumnCount(value: Int) { columns = value.coerceAtLeast(1) }
     fun active(): Boolean = owner != null
 
@@ -2519,6 +2545,7 @@ object HomeInputController {
 
     fun move(dx: Int, dy: Int): Boolean {
         val viewModel = owner ?: return false
+        console?.let { it.move(dx, dy); return true }
         userNavigated = true
         // The press that switched from touch to the pad shows where the selection is: nothing was
         // highlighted until now, so moving it would start from a spot nobody could see.
@@ -2614,6 +2641,12 @@ object HomeInputController {
         val viewModel = owner ?: return false
         // As in move(): a first press only shows the selection, so it cannot launch a game that
         // was never highlighted.
+        // The console home always shows which tile is in front, under touch too.
+        console?.let {
+            com.armsx2.MenuSfx.play(com.armsx2.MenuSfx.Event.SELECT)
+            it.confirm()
+            return true
+        }
         if (com.armsx2.ui.common.PadInput.justActivated) return true
         com.armsx2.MenuSfx.play(com.armsx2.MenuSfx.Event.SELECT)
         when (zone.value) {
@@ -2634,7 +2667,7 @@ object HomeInputController {
      *  BIOS, pin to launcher, hide, drop from Recents, play) from anyone without a touchscreen.
      *  Settings is still one press away, as the second row. */
     fun openSelectedGameMenu(): Boolean {
-        val game = owner?.selectedGame() ?: return false
+        val game = (if (console != null) console?.game() else owner?.selectedGame()) ?: return false
         val open = openGameMenu ?: return false
         open(game)
         return true
@@ -2642,12 +2675,14 @@ object HomeInputController {
 
     fun scroll(velocity: Float): Boolean {
         if (owner == null) return false
+        if (console != null) return true
         scrollVelocity.floatValue = if (abs(velocity) > 0.08f) velocity.coerceIn(-1f, 1f) else 0f
         return true
     }
 
     fun back(): Boolean {
         com.armsx2.MenuSfx.play(com.armsx2.MenuSfx.Event.BACK)
+        if (console?.back() == true) return true
         // B in the Recents / Toolbar zone drops back to the grid; on the grid it
         // opens the nav drawer.
         if (zone.value != HomeZone.Grid) {
@@ -2658,11 +2693,13 @@ object HomeInputController {
         return true
     }
 
-    /** Cycle the library layout Grid → List → Shelf (bound to R1). Gives the
+    /** Cycle the library layout Grid → List → Shelf (bound to R1; on the console home R1 and L1
+     *  turn to the next and the previous category instead). Gives the
      *  controller direct access to all three view modes without needing to reach
      *  the touch-only toolbar toggle. */
     fun cycleLayout(): Boolean {
         val viewModel = owner ?: return false
+        console?.let { it.turn(1); return true }
         viewModel.toggleLayout()
         return true
     }
@@ -2670,6 +2707,7 @@ object HomeInputController {
     /** Cycle the library sort order (bound to L1). */
     fun cycleSort(): Boolean {
         val viewModel = owner ?: return false
+        console?.let { it.turn(-1); return true }
         val entries = HomeSort.entries
         val next = entries[(viewModel.state.value.sort.ordinal + 1) % entries.size]
         viewModel.setSort(next)

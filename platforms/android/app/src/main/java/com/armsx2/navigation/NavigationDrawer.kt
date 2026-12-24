@@ -64,6 +64,7 @@ import com.armsx2.i18n.str
 import com.armsx2.ui.common.ArmsLogo
 import com.armsx2.ui.common.StatusChip
 import com.armsx2.ui.settings.controllerFocusable
+import com.armsx2.ui.theme.skeuoPanel
 
 // Warm gold for the RetroAchievements trophy, matching the old (refresh) UI's
 // gold trophy rather than the flat monochrome nav glyphs.
@@ -260,6 +261,7 @@ private fun DrawerContent(selected: AppRoute, onNavigate: (AppRoute) -> Unit, on
     Column(
         Modifier
             .fillMaxSize()
+            .skeuoPanel()
             .verticalScroll(rememberScrollState())
             .windowInsetsPadding(
                 WindowInsets.safeDrawing.only(
@@ -268,9 +270,17 @@ private fun DrawerContent(selected: AppRoute, onNavigate: (AppRoute) -> Unit, on
             )
             .padding(horizontal = 8.dp, vertical = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ArmsLogo(Modifier.weight(1f))
-            StatusChip(if (MainActivityRuntime.nativeReady.value) str("backend.driver.active") else str("memcard.status.coreStarting"))
+        val status = str(if (MainActivityRuntime.nativeReady.value) "backend.driver.active" else "memcard.status.coreStarting")
+        if (com.armsx2.i18n.Brand.isUpstream) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ArmsLogo(Modifier.weight(1f))
+                StatusChip(status)
+            }
+        } else {
+            // A longer name than ARMSX2's leaves the chip no room beside it.
+            ArmsLogo(Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            StatusChip(status)
         }
         Spacer(Modifier.height(20.dp))
         DrawerSection(str("games.section.library"), primary, selected, onNavigate, focusFirst = true)

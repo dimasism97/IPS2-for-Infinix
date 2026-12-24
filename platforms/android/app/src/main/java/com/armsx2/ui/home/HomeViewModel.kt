@@ -15,7 +15,17 @@ import androidx.core.content.edit
 
 enum class HomeSort { Title, RecentlyPlayed, Compatibility }
 
-enum class LibraryLayout { Grid, List, Shelf }
+enum class LibraryLayout {
+    Grid, List, Shelf,
+
+    /** A bar of categories over one row of large cases (see ConsoleHome). */
+    Console;
+
+    companion object {
+        /** What a fresh install opens with: this build's own home, or the grid under ARMSX2's name. */
+        val Default: LibraryLayout get() = if (com.armsx2.i18n.Brand.isUpstream) Grid else Console
+    }
+}
 
 data class HomeUiState(
     val allGames: List<GameInfo> = emptyList(),
@@ -23,7 +33,7 @@ data class HomeUiState(
     val recentGames: List<GameInfo> = emptyList(),
     val query: String = "",
     val sort: HomeSort = HomeSort.Title,
-    val layout: LibraryLayout = LibraryLayout.Grid,
+    val layout: LibraryLayout = LibraryLayout.Default,
     /** Category the LIST layout is filtered to, or null for everything. Only List uses it —
      *  Grid and Shelf show categories as their own sections instead, the way Recently Played
      *  works, so filtering the whole library there would hide the sections it is made of. */
@@ -52,9 +62,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             val cached = repository.loadCached()
             val layout = runCatching {
                 LibraryLayout.valueOf(
-                    MainActivityRuntime.prefs.getString(LayoutPreference, LibraryLayout.Grid.name) ?: LibraryLayout.Grid.name,
+                    MainActivityRuntime.prefs.getString(LayoutPreference, null) ?: LibraryLayout.Default.name,
                 )
-            }.getOrDefault(LibraryLayout.Grid)
+            }.getOrDefault(LibraryLayout.Default)
             pendingInitialScan = romDirectories.isNotEmpty() && cached.key != repository.cacheKey(romDirectories)
             state.value = buildState(
                 base = state.value.copy(
@@ -242,8 +252,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private companion object {
-        // String-valued now (Grid/List/Shelf). New key so the old boolean pref is
+        // String-valued now (LibraryLayout's names). New key so the old boolean pref is
         // ignored and everyone starts at Grid rather than mis-parsing "true"/"false".
-        const val LayoutPreference = "library.layout.mode"
+        const val LayoutPreference = com.armsx2.ui.theme.ConsoleLook.LayoutKey
     }
 }

@@ -37,7 +37,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -689,7 +688,7 @@ private fun GamesPage(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Switch(
+                                com.armsx2.ui.theme.ArmsSwitch(
                                     checked = raw !in withoutSubfolders,
                                     onCheckedChange = { onSubfolders(raw, it) },
                                     modifier = Modifier.padFocusRing(RoundedCornerShape(16.dp)),
@@ -732,7 +731,7 @@ private fun PerformancePage(state: OnboardingUiState, onAutoTune: (Boolean) -> U
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                Switch(checked = state.autoTune, onCheckedChange = null)
+                com.armsx2.ui.theme.ArmsSwitch(checked = state.autoTune, onCheckedChange = null)
             }
         }
     }

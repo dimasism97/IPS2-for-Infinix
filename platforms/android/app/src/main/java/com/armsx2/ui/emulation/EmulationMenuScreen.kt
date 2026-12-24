@@ -26,6 +26,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import com.armsx2.ui.theme.skeuoEdge
+import com.armsx2.ui.theme.skeuoKey
+import com.armsx2.ui.theme.skeuoPanel
 import com.armsx2.ui.settings.swipeBetweenTabs
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +62,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -358,7 +360,7 @@ fun EmulationMenuScreen(viewModel: EmulationMenuViewModel = viewModel()) {
                     if (peeking) {
                         Spacer(Modifier.weight(1f))
                     } else Surface(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier.weight(1f).fillMaxHeight().skeuoEdge(RoundedCornerShape(28.dp)),
                         shape = RoundedCornerShape(28.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
@@ -670,6 +672,7 @@ private fun MenuRail(
     Column(
         Modifier
             .fillMaxHeight()
+            .skeuoPanel()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 8.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -693,7 +696,7 @@ private fun MenuRailTab(tab: EmulationMenuTab, active: Boolean, onSelect: (Emula
     LaunchedEffect(active) { if (active) runCatching { bring.bringIntoView() } }
     Surface(
         onClick = { onSelect(tab) },
-        modifier = Modifier.size(56.dp).bringIntoViewRequester(bring).semantics { contentDescription = label },
+        modifier = Modifier.size(56.dp).bringIntoViewRequester(bring).skeuoKey(RoundedCornerShape(18.dp)).semantics { contentDescription = label },
         shape = RoundedCornerShape(18.dp),
         color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
         border = BorderStroke(
@@ -723,7 +726,8 @@ private fun MenuTab(
         onClick = { onSelect(tab) },
         modifier = modifier
             .widthIn(min = 132.dp, max = 210.dp)
-            .padding(vertical = 3.dp),
+            .padding(vertical = 3.dp)
+            .skeuoKey(RoundedCornerShape(14.dp)),
         shape = RoundedCornerShape(14.dp),
         color = if (active) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.56f),
@@ -1560,7 +1564,7 @@ private fun PerformancePane(viewModel: EmulationMenuViewModel) {
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            Switch(
+            com.armsx2.ui.theme.ArmsSwitch(
                 checked = settings.frameLimit.frameLimitEnable,
                 onCheckedChange = { enabled ->
                     viewModel.updateSettings { it.copy(frameLimit = it.frameLimit.copy(frameLimitEnable = enabled)) }
@@ -2708,7 +2712,7 @@ private fun MenuSwitchRow(
                 }
             }
             Spacer(Modifier.width(10.dp))
-            Switch(checked = checked, onCheckedChange = if (enabled) onCheckedChange else null)
+            com.armsx2.ui.theme.ArmsSwitch(checked = checked, onCheckedChange = if (enabled) onCheckedChange else null)
         }
     }
 }
@@ -2781,7 +2785,7 @@ private fun CompactAction(title: String, glyph: String, modifier: Modifier, onCl
     }
     Surface(
         onClick = onClick,
-        modifier = modifier.controllerFocusable("pause.compact.$title", onConfirm = onClick),
+        modifier = modifier.controllerFocusable("pause.compact.$title", RoundedCornerShape(14.dp), onConfirm = onClick),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.42f)),
