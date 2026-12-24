@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GitHub (sideload) flavor only. The manifest merger UNIONS this onto
+  src/main/AndroidManifest.xml, adding sideload-only capabilities. This file
+  must NEVER exist for the play flavor:
+    - MANAGE_EXTERNAL_STORAGE in a Play upload triggers Google's All Files
+      Access policy review/rejection.
+    - REQUEST_INSTALL_PACKAGES lets the in-app updater install a downloaded
+      APK; a self-updating app is a hard Play-policy violation (Play must own
+      updates), so it can never ship in the AAB.
+  The play flavor inherits the clean src/main manifest (no src/play manifest),
+  so it can never pick these up; STORAGE_ALL_FILES / IN_APP_UPDATER (BuildConfig)
+  gate the runtime use, and build-play-aab.sh asserts both permissions are
+  absent from the bundle.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+    <!-- In-app GitHub-release updater (github flavor only) — install the downloaded APK. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- FileProvider that hands the downloaded update APK to the package installer. Github flavor
+         only (merged into the main <application>); never present in the play build. -->
+    <application>
+        <!-- Games shared from a browser or a file manager, and archives opened with the app
+             (data/library/ImportActivity.kt). In a task of its own, so a share does not disturb a
+             running game. Only here: the Play build has no access to the folder it fills. -->
+        <activity
+            android:name="com.armsx2.data.library.ImportActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|navigation"
+            android:exported="true"
+            android:label="@string/import_games"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="${applicationId}.import">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/x-iso9660-image" />
+                <data android:mimeType="application/x-cd-image" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-7z-compressed" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-gzip" />
+                <data android:mimeType="application/vnd.rar" />
+                <data android:mimeType="application/x-rar-compressed" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-7z-compressed" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updateprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
+    </application>
+
+</manifest>

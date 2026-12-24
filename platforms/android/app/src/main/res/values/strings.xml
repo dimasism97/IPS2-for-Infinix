@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">ARMSX2</string>
+    <string name="import_games">Import PS2 games</string>
+    <!-- Home-screen label for nightlies, which install as a separate package (com.armsx2.nightly)
+         so they sit beside the stable app rather than replacing it. -->
+    <string name="app_name_nightly">ARMSX2 Nightly</string>
+</resources>

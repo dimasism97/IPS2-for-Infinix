@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tells Android's Game Dashboard (and a phone maker's own game space, where it reads the same
+     setting) that this app handles the Performance and Battery saver modes itself: see
+     com.armsx2.runtime.GameModeController for what each one does.
+
+     Downscaling and the FPS override are off on purpose. Downscaling shrinks the whole window, which
+     blurs the menus and the touch controls and then has the emulator's own upscaler work on a smaller
+     picture; the internal resolution is the setting that does that job here. An FPS override would
+     hold the picture back from the PS2's own 50/59.94 Hz pacing. -->
+<game-mode-config
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:supportsPerformanceGameMode="true"
+    android:supportsBatteryGameMode="true"
+    android:allowGameDownscaling="false"
+    android:allowGameFpsOverride="false" />
